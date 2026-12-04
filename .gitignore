@@ -1,0 +1,62 @@
+﻿# Python
+venv/
+.venv/
+__pycache__/
+*.py[cod]
+
+# Flutter generated files
+**/.dart_tool/
+**/build/
+**/.flutter-plugins
+**/.flutter-plugins-dependencies
+**/android/.gradle/
+**/android/local.properties
+
+# IDE
+.vscode/
+.idea/
+
+# Full datasets - keep outside GitHub
+datasets/
+dataset/
+**/datasets/
+**/dataset/
+
+# Ignore videos by default
+videos/*
+*.mp4
+*.avi
+*.mov
+*.mkv
+
+# Allow selected sample videos
+!videos/01.avi
+!videos/02.avi
+!videos/03.avi
+!videos/04.avi
+!videos/05.avi
+!videos/15396176_1920_1080_25fps.mp4
+!videos/15396176_1920_1080_25fps_edited.mp4
+!videos/shanghai1.mp4
+!videos/tamper_test.mp4
+
+# Runtime data
+snapshots/
+events.jsonl
+visionguard.db
+
+# Model weights are managed through Git LFS
+# (Do not ignore .pt, .pth or .onnx files)
+
+# Temporary files
+test.jpg
+*.log
+
+# Secrets
+.env
+.env.*
+!.env.example
+
+# OS
+Thumbs.db
+.DS_Store
