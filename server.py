@@ -1,8 +1,10 @@
-import json, os, sqlite3, uuid
+import json, os, sqlite3, threading, time, uuid
 from datetime import datetime
-from flask import Flask, request, jsonify, send_from_directory
+from flask import Flask, request, jsonify, send_from_directory, Response
+from cross_camera import CrossCameraAssociator
 
 app = Flask(__name__)
+cross_camera = CrossCameraAssociator()
 DB = "visionguard.db"
 SNAP_DIR = "snapshots"
 os.makedirs(SNAP_DIR, exist_ok=True)
@@ -80,6 +82,103 @@ def stats():
         by_type = {r["type"]: r["n"] for r in rows}
         new = c.execute("SELECT COUNT(*) FROM events WHERE status='new'").fetchone()[0]
     return jsonify({"today_by_type": by_type, "unacknowledged": new})
+
+
+# ---------------- live video (one latest frame per camera) ----------------
+LIVE = {}
+LIVE_LOCK = threading.Lock()
+FEED_TIMEOUT = 10          # seconds without frames = feed lost
+
+def store_frame(camera_id):
+    jpg = request.get_data()
+    with LIVE_LOCK:
+        state = LIVE.setdefault(camera_id, {"jpg": None, "t": 0.0, "lost_reported": False})
+        state.update({"jpg": jpg, "t": time.time(), "lost_reported": False})
+    return "", 204
+
+@app.post("/frame")
+def push_default_frame():
+    return store_frame(request.args.get("camera_id", "cam1"))
+
+@app.post("/frame/<camera_id>")
+def push_camera_frame(camera_id):
+    return store_frame(camera_id)
+
+def live_response(camera_id):
+    with LIVE_LOCK:
+        state = LIVE.get(camera_id)
+        jpg = state["jpg"] if state else None
+    if not jpg:
+        return jsonify({"error": "no frame yet", "camera_id": camera_id}), 404
+    resp = Response(jpg, mimetype="image/jpeg")
+    resp.headers["Cache-Control"] = "no-store"
+    return resp
+
+@app.get("/live.jpg")
+def live_default_jpg():
+    return live_response("cam1")
+
+@app.get("/live/<camera_id>.jpg")
+def live_camera_jpg(camera_id):
+    return live_response(camera_id)
+
+def camera_state(camera_id):
+    with LIVE_LOCK:
+        state = LIVE.get(camera_id)
+        age = time.time() - state["t"] if state and state["t"] else None
+    return {"camera_id": camera_id,
+            "online": age is not None and age < FEED_TIMEOUT,
+            "last_frame_age": round(age, 1) if age is not None else None}
+
+@app.get("/camera/status")
+def camera_default_status():
+    return jsonify(camera_state("cam1"))
+
+@app.get("/camera/status/<camera_id>")
+def camera_named_status(camera_id):
+    return jsonify(camera_state(camera_id))
+
+@app.get("/cameras")
+def list_cameras():
+    with LIVE_LOCK:
+        camera_ids = sorted(set(LIVE) | {"cam1"})
+    return jsonify([camera_state(camera_id) for camera_id in camera_ids])
+
+@app.post("/track/associate")
+def associate_tracks():
+    payload = request.get_json(silent=True)
+    if not isinstance(payload, dict) or not isinstance(payload.get("observations", []), list):
+        return jsonify({"error": "JSON observations list is required"}), 400
+    try:
+        return jsonify({"global_ids": cross_camera.associate(payload)})
+    except (KeyError, TypeError, ValueError) as exc:
+        return jsonify({"error": f"invalid tracking payload: {exc}"}), 400
+
+def insert_event(ev):
+    eid = "evt_" + uuid.uuid4().hex[:8]
+    with db() as c:
+        c.execute("INSERT INTO events VALUES (?,?,?,?,?,?,?,?,?)", (
+            eid, ev["type"], ev.get("detail"), ev.get("camera_id", "cam1"),
+            ev.get("track_id"), ev.get("severity", "medium"), "new",
+            ev.get("timestamp") or datetime.now().isoformat(timespec="seconds"), None))
+    return eid
+
+def watchdog():
+    # video feed loss: frames were arriving and then stopped
+    while True:
+        time.sleep(2)
+        lost = []
+        now = time.time()
+        with LIVE_LOCK:
+            for camera_id, state in LIVE.items():
+                if state["t"] and not state["lost_reported"] and now - state["t"] > FEED_TIMEOUT:
+                    state["lost_reported"] = True
+                    lost.append(camera_id)
+        for camera_id in lost:
+            insert_event({"type": "camera_health", "detail": "feed_lost",
+                          "camera_id": camera_id, "severity": "high"})
+
+threading.Thread(target=watchdog, daemon=True).start()
 
 @app.get("/snapshots/<name>")
 def snapshot(name):

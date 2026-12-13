@@ -1,0 +1,13 @@
+# BoT-SORT with appearance (ReID) for person ID tracking. Built for a FIXED camera.
+tracker_type: botsort
+track_high_thresh: 0.25     # first-stage match threshold
+track_low_thresh: 0.1       # second stage: low-score boxes keep partly hidden people alive
+new_track_thresh: 0.3       # start a new track only for reasonably confident detections
+track_buffer: 90            # frames to keep a lost person's track alive
+match_thresh: 0.8
+fuse_score: True
+gmc_method: none            # camera is fixed, so no global-motion compensation (saves CPU)
+proximity_thresh: 0.2       # appearance is compared when the boxes overlap at least this much (IoU)
+appearance_thresh: 0.7      # how similar two people must look to be the same (raise = stricter)
+with_reid: True             # use appearance features
+model: auto                 # take the features from the YOLO detector itself (no extra download)

@@ -5,6 +5,8 @@ const Map<String, String> kTypes = {
   'blind_spot': 'Blind spot',
   'camera_tamper': 'Tampering',
   'camera_health': 'Camera health',
+  'crowd': 'Crowd gathering',
+  'possible_fall': 'Possible fall',
 };
 
 class VgEvent {
@@ -51,9 +53,29 @@ class VgEvent {
       case 'blind_spot':
         return 'Disappeared in blind spot';
       case 'camera_tamper':
-        return 'Camera tampering';
+        switch (detail) {
+          case 'dark':
+            return 'Camera view is dark';
+          case 'covered':
+            return 'Camera lens may be blocked';
+          case 'moved':
+            return 'Camera position changed';
+          default:
+            return 'Camera tampering';
+        }
       case 'camera_health':
+        if (detail == 'feed_lost') return 'Video feed lost';
+        if (detail == 'stream_error') return 'Camera stream error';
+        if (detail == 'frozen') return 'Video image is frozen';
+        if (detail == 'blurred') return 'Camera image is blurred';
+        if (detail?.startsWith('processing_error:') == true) {
+          return 'Video processing error';
+        }
         return 'Camera health issue';
+      case 'crowd':
+        return 'Unusual gathering';
+      case 'possible_fall':
+        return 'Possible fall detected';
       default:
         return type;
     }
@@ -69,6 +91,10 @@ class VgEvent {
         return Icons.videocam_off;
       case 'camera_health':
         return Icons.warning_amber;
+      case 'crowd':
+        return Icons.groups;
+      case 'possible_fall':
+        return Icons.personal_injury_outlined;
       default:
         return Icons.notifications;
     }
