@@ -1,7 +1,9 @@
 import 'package:flutter/material.dart';
+import 'package:cloud_firestore/cloud_firestore.dart';
 
 const Map<String, String> kTypes = {
   'restricted_zone': 'Restricted zone',
+  'child_safety': 'Child safety zone entry',
   'blind_spot': 'Blind spot',
   'camera_tamper': 'Tampering',
   'camera_health': 'Camera health',
@@ -32,17 +34,23 @@ class VgEvent {
     this.snapshotUrl,
   });
 
-  factory VgEvent.fromJson(Map<String, dynamic> j) => VgEvent(
-        id: j['id'].toString(),
-        type: j['type'] ?? 'unknown',
-        detail: j['detail'] as String?,
-        cameraId: (j['camera_id'] ?? 'cam1').toString(),
-        trackId: j['track_id'] as int?,
-        severity: (j['severity'] ?? 'medium').toString(),
-        status: (j['status'] ?? 'new').toString(),
-        timestamp: (j['timestamp'] ?? '').toString(),
-        snapshotUrl: j['snapshot_url'] as String?,
-      );
+  factory VgEvent.fromJson(Map<String, dynamic> j) {
+    final rawTimestamp = j['timestamp'];
+    final timestamp = rawTimestamp is Timestamp
+        ? rawTimestamp.toDate().toIso8601String()
+        : (rawTimestamp ?? '').toString();
+    return VgEvent(
+      id: j['id'].toString(),
+      type: j['type'] ?? 'unknown',
+      detail: j['detail'] as String?,
+      cameraId: (j['camera_id'] ?? 'cam1').toString(),
+      trackId: j['track_id'] as int?,
+      severity: (j['severity'] ?? 'medium').toString(),
+      status: (j['status'] ?? 'new').toString(),
+      timestamp: timestamp,
+      snapshotUrl: j['snapshot_url'] as String?,
+    );
+  }
 
   bool get isNew => status == 'new';
 
@@ -50,6 +58,8 @@ class VgEvent {
     switch (type) {
       case 'restricted_zone':
         return 'Restricted zone entry';
+      case 'child_safety':
+        return 'Child safety hazard zone entry';
       case 'blind_spot':
         return 'Disappeared in blind spot';
       case 'camera_tamper':
@@ -66,6 +76,11 @@ class VgEvent {
       case 'camera_health':
         if (detail == 'feed_lost') return 'Video feed lost';
         if (detail == 'stream_error') return 'Camera stream error';
+        if (detail == 'source_unavailable') return 'Camera source unavailable';
+        if (detail?.startsWith('source_error:') == true) return 'Camera startup error';
+        if (detail?.startsWith('model_start_error:') == true) return 'VisionGuard model failed to load';
+        if (detail?.startsWith('read_error:') == true) return 'Video frame read error';
+        if (detail?.startsWith('reconnect_error:') == true) return 'Camera reconnect error';
         if (detail == 'frozen') return 'Video image is frozen';
         if (detail == 'blurred') return 'Camera image is blurred';
         if (detail?.startsWith('processing_error:') == true) {
@@ -84,6 +99,7 @@ class VgEvent {
   IconData get icon {
     switch (type) {
       case 'restricted_zone':
+      case 'child_safety':
         return Icons.block;
       case 'blind_spot':
         return Icons.visibility_off;

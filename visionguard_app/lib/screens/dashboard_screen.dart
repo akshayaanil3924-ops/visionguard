@@ -1,6 +1,8 @@
 ﻿import 'dart:async';
 
 import 'package:flutter/material.dart';
+import 'package:firebase_auth/firebase_auth.dart';
+import 'package:shared_preferences/shared_preferences.dart';
 import '../api.dart';
 import '../event.dart';
 import '../live_view.dart';
@@ -29,6 +31,7 @@ class _DashboardShellState extends State<DashboardShell> {
       const OverviewPage(),
       const AlertsPage(),
       const CamerasPage(),
+      const CoveragePage(),
       const AnalyticsPage(),
       const SettingsPage(),
     ];
@@ -45,6 +48,18 @@ class _DashboardShellState extends State<DashboardShell> {
                 },
                 labelType: NavigationRailLabelType.all,
                 backgroundColor: Colors.white,
+                selectedIconTheme: const IconThemeData(color: _teal),
+                unselectedIconTheme: const IconThemeData(color: _muted),
+                selectedLabelTextStyle: const TextStyle(
+                  color: _ink,
+                  fontSize: 11,
+                  fontWeight: FontWeight.w700,
+                ),
+                unselectedLabelTextStyle: const TextStyle(
+                  color: _muted,
+                  fontSize: 11,
+                  fontWeight: FontWeight.w500,
+                ),
                 leading: const Padding(
                   padding: EdgeInsets.fromLTRB(0, 20, 0, 28),
                   child: _BrandMark(compact: true),
@@ -63,6 +78,10 @@ class _DashboardShellState extends State<DashboardShell> {
                     label: Text('Cameras'),
                   ),
                   NavigationRailDestination(
+                    icon: Icon(Icons.map_outlined),
+                    label: Text('Coverage'),
+                  ),
+                  NavigationRailDestination(
                     icon: Icon(Icons.bar_chart_rounded),
                     label: Text('Analytics'),
                   ),
@@ -72,7 +91,24 @@ class _DashboardShellState extends State<DashboardShell> {
                   ),
                 ],
               ),
-            Expanded(child: pages[_selected]),
+            Expanded(
+              child: AnimatedSwitcher(
+                duration: const Duration(milliseconds: 280),
+                switchInCurve: Curves.easeOutCubic,
+                switchOutCurve: Curves.easeInCubic,
+                transitionBuilder: (child, animation) => FadeTransition(
+                  opacity: animation,
+                  child: SlideTransition(
+                    position: Tween<Offset>(
+                      begin: const Offset(.018, 0),
+                      end: Offset.zero,
+                    ).animate(animation),
+                    child: child,
+                  ),
+                ),
+                child: KeyedSubtree(key: ValueKey(_selected), child: pages[_selected]),
+              ),
+            ),
           ],
         ),
       ),
@@ -95,6 +131,10 @@ class _DashboardShellState extends State<DashboardShell> {
                 NavigationDestination(
                   icon: Icon(Icons.videocam_outlined),
                   label: 'Cameras',
+                ),
+                NavigationDestination(
+                  icon: Icon(Icons.map_outlined),
+                  label: 'Coverage',
                 ),
                 NavigationDestination(
                   icon: Icon(Icons.bar_chart_rounded),
@@ -218,6 +258,16 @@ class AlertsPage extends StatefulWidget {
 class _AlertsPageState extends State<AlertsPage> {
   late Future<List<VgEvent>> _eventsFuture;
   Timer? _refreshTimer;
+  String _category = 'All';
+
+  static const Map<String, Set<String>> _categoryTypes = {
+    'Child safety alerts': {'child_safety'},
+    'Blind spot disappearance': {'blind_spot'},
+    'Crowd': {'crowd'},
+    'Camera health': {'camera_health', 'camera_tamper'},
+    'Smart pendant': {'possible_fall'},
+    'Restricted area': {'restricted_zone'},
+  };
 
   @override
   void initState() {
@@ -233,7 +283,10 @@ class _AlertsPageState extends State<AlertsPage> {
   }
 
   void _loadEvents() {
-    _eventsFuture = Api.events(limit: 100);
+    _eventsFuture = Api.events(limit: 100).then((events) {
+      final types = _categoryTypes[_category];
+      return types == null ? events : events.where((event) => types.contains(event.type)).toList();
+    });
   }
 
   Future<void> _refresh() async {
@@ -250,7 +303,7 @@ class _AlertsPageState extends State<AlertsPage> {
   Widget build(BuildContext context) {
     return _PageScaffold(
       title: 'Alerts',
-      subtitle: 'Review activity detected by VisionGuard.',
+      subtitle: 'Filter events by the kind of alert you need to review.',
       trailing: IconButton(
         onPressed: _refresh,
         icon: const Icon(Icons.refresh_rounded, color: _teal),
@@ -263,6 +316,37 @@ class _AlertsPageState extends State<AlertsPage> {
           children: [
             const _SystemBanner(),
             const SizedBox(height: 18),
+            SingleChildScrollView(
+              scrollDirection: Axis.horizontal,
+              child: Row(
+                children: [
+                  for (final category in ['All', ..._categoryTypes.keys]) ...[
+                    Padding(
+                      padding: const EdgeInsets.only(right: 8),
+                      child: ChoiceChip(
+                        label: Text(category),
+                        selected: _category == category,
+                        onSelected: (_) {
+                          setState(() {
+                            _category = category;
+                            _loadEvents();
+                          });
+                        },
+                        selectedColor: _teal,
+                        backgroundColor: Colors.white,
+                        labelStyle: TextStyle(
+                          color: _category == category ? Colors.white : _ink,
+                          fontWeight: FontWeight.w600,
+                        ),
+                        side: BorderSide(color: _category == category ? _teal : _line),
+                        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(22)),
+                      ),
+                    ),
+                  ],
+                ],
+              ),
+            ),
+            const SizedBox(height: 16),
             _EventList(
               eventsFuture: _eventsFuture,
               onRefresh: _refresh,
@@ -319,12 +403,138 @@ class _CamerasPageState extends State<CamerasPage> {
     }
   }
 
+  Future<void> _addCamera() async {
+    final idController = TextEditingController(text: 'cam${_cameras.length + 1}');
+    final nameController = TextEditingController();
+    final sourceController = TextEditingController();
+    final formKey = GlobalKey<FormState>();
+    final details = await showDialog<Map<String, String>>(
+      context: context,
+      builder: (dialogContext) => AlertDialog(
+        title: const Text('Add a camera'),
+      scrollable: true,
+        content: SizedBox(
+          width: 440,
+          child: Form(
+            key: formKey,
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                TextFormField(
+                  controller: idController,
+                  decoration: const InputDecoration(labelText: 'Camera ID', hintText: 'cam2'),
+                  validator: (value) => value == null || !RegExp(r'^[A-Za-z0-9_-]{1,40}$').hasMatch(value.trim())
+                      ? 'Use letters, numbers, _ or -'
+                      : null,
+                ),
+                TextFormField(
+                  controller: nameController,
+                  decoration: const InputDecoration(labelText: 'Display name', hintText: 'Front entrance'),
+                  validator: (value) => value == null || value.trim().isEmpty ? 'Enter a camera name' : null,
+                ),
+                TextFormField(
+                  controller: sourceController,
+                  decoration: const InputDecoration(
+                    labelText: 'Video source',
+                    hintText: '0, videos/sample.mp4, or rtsp://…',
+                    helperText: 'Use 0 for the first webcam, a video path, or a camera stream URL.',
+                  ),
+                  validator: (value) => value == null || value.trim().isEmpty ? 'Enter a source' : null,
+                ),
+              ],
+            ),
+          ),
+        ),
+        actions: [
+          TextButton(onPressed: () => Navigator.pop(dialogContext), child: const Text('Cancel')),
+          FilledButton.icon(
+            onPressed: () {
+              if (!formKey.currentState!.validate()) return;
+              Navigator.pop(dialogContext, {
+                'camera_id': idController.text.trim(),
+                'name': nameController.text.trim(),
+                'source': sourceController.text.trim(),
+              });
+            },
+            icon: const Icon(Icons.add_rounded),
+            label: const Text('Add camera'),
+          ),
+        ],
+      ),
+    );
+    idController.dispose();
+    nameController.dispose();
+    sourceController.dispose();
+    if (details == null) return;
+    try {
+      await Api.addCamera(
+        cameraId: details['camera_id']!,
+        name: details['name']!,
+        source: details['source']!,
+      );
+      await Api.startCamera(details['camera_id']!);
+      await _check();
+      if (!mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(content: Text('${details['name']} added; processing started.')),
+      );
+    } catch (error) {
+      await _check();
+      if (!mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(content: Text('Camera setup: $error')),
+      );
+    }
+  }
+
+  Future<void> _toggleCamera(Map<String, dynamic> camera) async {
+    final id = camera['camera_id'].toString();
+    try {
+      if (camera['processing'] == true) {
+        await Api.stopCamera(id);
+      } else {
+        await Api.startCamera(id);
+      }
+      await _check();
+    } catch (error) {
+      if (!mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text('$error')));
+    }
+  }
+
+  Future<void> _removeCamera(Map<String, dynamic> camera) async {
+    final id = camera['camera_id'].toString();
+    final confirmed = await showDialog<bool>(
+      context: context,
+      builder: (context) => AlertDialog(
+        title: const Text('Remove camera?'),
+        content: Text('Remove ${camera['name'] ?? id} from this setup?'),
+        actions: [
+          TextButton(onPressed: () => Navigator.pop(context, false), child: const Text('Cancel')),
+          FilledButton(onPressed: () => Navigator.pop(context, true), child: const Text('Remove')),
+        ],
+      ),
+    );
+    if (confirmed != true) return;
+    try {
+      await Api.deleteCamera(id);
+      await _check();
+    } catch (error) {
+      if (!mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text('$error')));
+    }
+  }
+
   @override
   Widget build(BuildContext context) {
     return _PageScaffold(
       title: 'Cameras',
-      subtitle: 'Check camera availability and live views.',
-      trailing: const _ProfileButton(),
+      subtitle: 'Add and manage each camera in your setup.',
+      trailing: FilledButton.icon(
+        onPressed: _addCamera,
+        icon: const Icon(Icons.add_rounded),
+        label: const Text('Add camera'),
+      ),
       child: Padding(
         padding: const EdgeInsets.only(top: 26),
         child: LayoutBuilder(
@@ -340,8 +550,62 @@ class _CamerasPageState extends State<CamerasPage> {
                 for (final camera in _cameras)
                   SizedBox(
                     width: tileWidth,
-                    child: LiveFeedView(
-                      cameraId: camera['camera_id'].toString(),
+                    child: Container(
+                      padding: const EdgeInsets.all(14),
+                      decoration: BoxDecoration(
+                        color: Colors.white,
+                        borderRadius: BorderRadius.circular(20),
+                        border: Border.all(color: _line),
+                        boxShadow: const [BoxShadow(color: Color(0x090A2A31), blurRadius: 18, offset: Offset(0, 7))],
+                      ),
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Row(
+                            children: [
+                              Container(
+                                width: 40,
+                                height: 40,
+                                decoration: BoxDecoration(color: const Color(0xFFE7F5F3), borderRadius: BorderRadius.circular(13)),
+                                child: const Icon(Icons.videocam_rounded, color: _teal),
+                              ),
+                              const SizedBox(width: 11),
+                              Expanded(
+                                child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                                  Text((camera['name'] ?? camera['camera_id']).toString(), style: const TextStyle(color: _ink, fontWeight: FontWeight.w700)),
+                                  Text(camera['camera_id'].toString(), style: const TextStyle(color: _muted, fontSize: 11)),
+                                ]),
+                              ),
+                              IconButton(
+                                tooltip: 'Remove camera',
+                                onPressed: camera['configured'] == true ? () => _removeCamera(camera) : null,
+                                icon: const Icon(Icons.delete_outline_rounded, color: _muted),
+                              ),
+                            ],
+                          ),
+                          const SizedBox(height: 12),
+                          LiveFeedView(cameraId: camera['camera_id'].toString()),
+                          const SizedBox(height: 10),
+                          Row(
+                            children: [
+                              Expanded(
+                                child: Text(
+                                  (camera['source_label'] ?? 'No source configured').toString(),
+                                  maxLines: 1,
+                                  overflow: TextOverflow.ellipsis,
+                                  style: const TextStyle(color: _muted, fontSize: 11),
+                                ),
+                              ),
+                              const SizedBox(width: 8),
+                              FilledButton.tonalIcon(
+                                onPressed: camera['configured'] == true ? () => _toggleCamera(camera) : null,
+                                icon: Icon(camera['processing'] == true ? Icons.stop_rounded : Icons.play_arrow_rounded),
+                                label: Text(camera['processing'] == true ? 'Stop' : 'Start'),
+                              ),
+                            ],
+                          ),
+                        ],
+                      ),
                     ),
                   ),
               ],
@@ -364,13 +628,14 @@ class AnalyticsPage extends StatefulWidget {
 
 class _AnalyticsPageState extends State<AnalyticsPage> {
   late Future<List<VgEvent>> _eventsFuture;
+  late Future<List<Map<String, dynamic>>> _crowdFuture;
   Timer? _timer;
 
   @override
   void initState() {
     super.initState();
     _load();
-    _timer = Timer.periodic(const Duration(seconds: 15), (_) => _refresh());
+    _timer = Timer.periodic(const Duration(seconds: 5), (_) => _refresh());
   }
 
   @override
@@ -379,13 +644,16 @@ class _AnalyticsPageState extends State<AnalyticsPage> {
     super.dispose();
   }
 
-  void _load() => _eventsFuture = Api.events(limit: 100);
+  void _load() {
+    _eventsFuture = Api.events(limit: 100);
+    _crowdFuture = Api.crowdMeasurements(limit: 300);
+  }
 
   Future<void> _refresh() async {
     if (!mounted) return;
     setState(_load);
     try {
-      await _eventsFuture;
+      await Future.wait([_eventsFuture, _crowdFuture]);
     } catch (_) {
       // The FutureBuilder shows the connection error.
     }
@@ -395,7 +663,7 @@ class _AnalyticsPageState extends State<AnalyticsPage> {
   Widget build(BuildContext context) {
     return _PageScaffold(
       title: 'Analytics',
-      subtitle: 'Summary of the latest 100 saved events.',
+      subtitle: 'A crowd alert requires at least 10 nearby people, not 10 spread across the scene.',
       trailing: IconButton(
         onPressed: _refresh,
         icon: const Icon(Icons.refresh_rounded, color: _teal),
@@ -427,46 +695,48 @@ class _AnalyticsPageState extends State<AnalyticsPage> {
             final sortedCameras = byCamera.entries.toList()
               ..sort((a, b) => b.value.compareTo(a.value));
 
-            if (events.isEmpty) {
-              return const _AnalyticsNotice(
-                text: 'No events have been saved yet. Run a video through VisionGuard to populate analytics.',
-              );
-            }
-
             return ListView(
               children: [
-                Row(
-                  children: [
-                    Expanded(child: _AnalyticsMetric(label: 'Events shown', value: '${events.length}')),
-                    const SizedBox(width: 12),
-                    Expanded(child: _AnalyticsMetric(label: 'Cameras seen', value: '${byCamera.length}')),
-                  ],
-                ),
+                _CrowdHistoryCard(measurementsFuture: _crowdFuture),
                 const SizedBox(height: 22),
-                const _SectionHeading(title: 'Events by type'),
-                const SizedBox(height: 10),
-                for (final item in sortedTypes)
-                  _AnalyticsBar(
-                    label: kTypes[item.key] ?? item.key,
-                    value: item.value,
-                    maximum: sortedTypes.first.value,
-                    color: item.key == 'crowd' ? _teal : const Color(0xFF39799B),
+                if (events.isEmpty)
+                  const _AnalyticsNotice(
+                    text: 'No alerts have been saved yet. Crowd readings appear above while a video is running.',
+                  )
+                else ...[
+                  Row(
+                    children: [
+                      Expanded(child: _AnalyticsMetric(label: 'Events shown', value: '${events.length}')),
+                      const SizedBox(width: 12),
+                      Expanded(child: _AnalyticsMetric(label: 'Cameras seen', value: '${byCamera.length}')),
+                    ],
                   ),
-                const SizedBox(height: 20),
-                const _SectionHeading(title: 'Events by camera'),
-                const SizedBox(height: 10),
-                for (final item in sortedCameras)
-                  _AnalyticsBar(
-                    label: item.key,
-                    value: item.value,
-                    maximum: sortedCameras.first.value,
-                    color: const Color(0xFFC77828),
+                  const SizedBox(height: 22),
+                  const _SectionHeading(title: 'Events by type'),
+                  const SizedBox(height: 10),
+                  for (final item in sortedTypes)
+                    _AnalyticsBar(
+                      label: kTypes[item.key] ?? item.key,
+                      value: item.value,
+                      maximum: sortedTypes.first.value,
+                      color: item.key == 'crowd' ? _teal : const Color(0xFF39799B),
+                    ),
+                  const SizedBox(height: 20),
+                  const _SectionHeading(title: 'Events by camera'),
+                  const SizedBox(height: 10),
+                  for (final item in sortedCameras)
+                    _AnalyticsBar(
+                      label: item.key,
+                      value: item.value,
+                      maximum: sortedCameras.first.value,
+                      color: const Color(0xFFC77828),
+                    ),
+                  const SizedBox(height: 14),
+                  const Text(
+                    'Person counts come from detections. Physical density is shown only when the camera has a floor calibration; other cameras show image occupancy.',
+                    style: TextStyle(color: _muted, fontSize: 11, height: 1.4),
                   ),
-                const SizedBox(height: 14),
-                const Text(
-                  'These are event counts, not people counts or physical crowd density. The crowd detector currently reports a visual box-area estimate.',
-                  style: TextStyle(color: _muted, fontSize: 11, height: 1.4),
-                ),
+                ],
               ],
             );
           },
@@ -537,6 +807,388 @@ class _AnalyticsNotice extends StatelessWidget {
       );
 }
 
+class _CrowdHistoryCard extends StatelessWidget {
+  const _CrowdHistoryCard({required this.measurementsFuture});
+  final Future<List<Map<String, dynamic>>> measurementsFuture;
+
+  @override
+  Widget build(BuildContext context) {
+    return FutureBuilder<List<Map<String, dynamic>>>(
+      future: measurementsFuture,
+      builder: (context, snapshot) {
+        if (snapshot.hasError) {
+          return const _AnalyticsNotice(
+            text: 'Crowd history is unavailable. Restart the VisionGuard server to enable saved measurements.',
+          );
+        }
+        if (!snapshot.hasData) {
+          return const Padding(
+            padding: EdgeInsets.all(18),
+            child: Center(child: CircularProgressIndicator()),
+          );
+        }
+
+        final grouped = <String, List<Map<String, dynamic>>>{};
+        for (final row in snapshot.data!) {
+          final camera = row['camera_id'].toString();
+          grouped.putIfAbsent(camera, () => []).add(row);
+        }
+        if (grouped.isEmpty) {
+          return Container(
+            padding: const EdgeInsets.all(16),
+            decoration: BoxDecoration(
+              color: Colors.white,
+              borderRadius: BorderRadius.circular(16),
+              border: Border.all(color: _line),
+            ),
+            child: const Text(
+              'Crowd readings will appear here when a video is running.',
+              style: TextStyle(color: _muted, fontSize: 12),
+            ),
+          );
+        }
+
+        final cameraNames = grouped.keys.toList()..sort();
+        return Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            const _SectionHeading(title: 'Crowd activity'),
+            const SizedBox(height: 10),
+            for (final camera in cameraNames)
+              _CrowdCameraCard(cameraId: camera, samples: grouped[camera]!),
+          ],
+        );
+      },
+    );
+  }
+}
+
+class _CrowdCameraCard extends StatelessWidget {
+  const _CrowdCameraCard({required this.cameraId, required this.samples});
+  final String cameraId;
+  final List<Map<String, dynamic>> samples;
+
+  @override
+  Widget build(BuildContext context) {
+    final latest = samples.last;
+    final counts = samples
+        .map((row) => int.tryParse('${row['people_count']}') ?? 0)
+        .toList();
+    final peakCount = counts.fold<int>(0, (peak, count) => count > peak ? count : peak);
+    final groupCounts = samples
+        .map((row) => int.tryParse('${row['cluster_count']}') ?? 0)
+        .toList();
+    final density = latest['density_people_m2'];
+    final occupancy = (latest['image_occupancy'] as num?)?.toDouble() ?? 0;
+    final densityLabel = density is num
+        ? '${density.toStringAsFixed(2)} people/m² average'
+        : '${(occupancy * 100).toStringAsFixed(1)}% image occupancy (uncalibrated)';
+    final crowdActive = latest['crowd_active'] == true;
+    final recentGroups = groupCounts.length > 30
+        ? groupCounts.sublist(groupCounts.length - 30)
+        : groupCounts;
+
+    return Container(
+      margin: const EdgeInsets.only(bottom: 10),
+      padding: const EdgeInsets.all(15),
+      decoration: BoxDecoration(
+        color: Colors.white,
+        borderRadius: BorderRadius.circular(15),
+        border: Border.all(color: _line),
+      ),
+      child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+        Row(children: [
+          const Icon(Icons.videocam_outlined, color: _teal, size: 18),
+          const SizedBox(width: 7),
+          Expanded(child: Text(cameraId, style: const TextStyle(color: _ink, fontWeight: FontWeight.w700))),
+          Container(
+            padding: const EdgeInsets.symmetric(horizontal: 9, vertical: 5),
+            decoration: BoxDecoration(
+              color: crowdActive ? const Color(0xFFFFE9E7) : const Color(0xFFE7F4ED),
+              borderRadius: BorderRadius.circular(20),
+            ),
+            child: Text(
+              crowdActive ? 'GATHERING' : 'NORMAL',
+              style: TextStyle(color: crowdActive ? Colors.red : _teal, fontSize: 9, fontWeight: FontWeight.w700),
+            ),
+          ),
+        ]),
+        const SizedBox(height: 12),
+        Row(children: [
+          Expanded(child: _AnalyticsMetric(label: 'People in frame', value: '${latest['people_count']}')),
+          const SizedBox(width: 10),
+          Expanded(child: _AnalyticsMetric(label: 'Largest close group', value: '${latest['cluster_count']}')),
+        ]),
+        const SizedBox(height: 8),
+        Text('Peak frame count in these readings: $peakCount', style: const TextStyle(color: _muted, fontSize: 10)),
+        Text(densityLabel, style: const TextStyle(color: _muted, fontSize: 11)),
+        const SizedBox(height: 9),
+        SizedBox(height: 48, child: CustomPaint(
+          painter: _CrowdSparkline(counts: recentGroups),
+          child: const SizedBox.expand(),
+        )),
+        const Text('Nearby group size trend; alerts require 10 people together for 3 seconds.',
+            style: TextStyle(color: _muted, fontSize: 10)),
+        Text('${samples.length} recent readings shown', style: const TextStyle(color: _muted, fontSize: 10)),
+      ]),
+    );
+  }
+}
+
+class _CrowdSparkline extends CustomPainter {
+  const _CrowdSparkline({required this.counts});
+  final List<int> counts;
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    if (counts.isEmpty) return;
+    var maximum = 1;
+    for (final count in counts) {
+      if (count > maximum) maximum = count;
+    }
+    final path = Path();
+    for (var i = 0; i < counts.length; i++) {
+      final x = counts.length == 1 ? size.width / 2 : i * size.width / (counts.length - 1);
+      final y = size.height - (counts[i] / maximum) * (size.height - 5) - 2.5;
+      if (i == 0) {
+        path.moveTo(x, y);
+      } else {
+        path.lineTo(x, y);
+      }
+    }
+    canvas.drawPath(path, Paint()
+      ..color = _teal
+      ..style = PaintingStyle.stroke
+      ..strokeWidth = 2);
+  }
+
+  @override
+  bool shouldRepaint(covariant _CrowdSparkline oldDelegate) => oldDelegate.counts != counts;
+}
+
+// CAMERA COVERAGE MAP
+
+class CoveragePage extends StatefulWidget {
+  const CoveragePage({super.key});
+
+  @override
+  State<CoveragePage> createState() => _CoveragePageState();
+}
+
+class _CoveragePageState extends State<CoveragePage> {
+  late Future<Map<String, dynamic>> _configFuture;
+  Set<String>? _selectedCameras;
+
+  @override
+  void initState() {
+    super.initState();
+    _configFuture = Api.coverageConfig();
+  }
+
+  Future<void> _refresh() async {
+    setState(() {
+      _configFuture = Api.coverageConfig();
+    });
+    try {
+      await _configFuture;
+    } catch (_) {
+      // The FutureBuilder shows map loading errors.
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return _PageScaffold(
+      title: 'Camera coverage',
+      subtitle: 'Estimated camera views across the CITIC floor plan.',
+      trailing: IconButton(
+        onPressed: _refresh,
+        icon: const Icon(Icons.refresh_rounded, color: _teal),
+        tooltip: 'Refresh coverage map',
+      ),
+      child: Padding(
+        padding: const EdgeInsets.only(top: 24),
+        child: FutureBuilder<Map<String, dynamic>>(
+          future: _configFuture,
+          builder: (context, snapshot) {
+            if (snapshot.hasError) {
+              return const _AnalyticsNotice(
+                text: 'Coverage map unavailable. Check the server and CITIC map files.',
+              );
+            }
+            if (!snapshot.hasData) {
+              return const Center(child: CircularProgressIndicator());
+            }
+
+            final config = snapshot.data!;
+            final cameras = (config['cameras'] as List)
+                .map((item) => Map<String, dynamic>.from(item as Map))
+                .toList();
+            final names = cameras.map((camera) => camera['name'].toString()).toSet();
+            final visible = _selectedCameras ?? names;
+            final imageWidth = (config['image_width'] as num).toDouble();
+            final imageHeight = (config['image_height'] as num).toDouble();
+            final widthM = (config['width_m'] as num).toDouble();
+            final heightM = (config['height_m'] as num).toDouble();
+
+            return ListView(
+              children: [
+                Wrap(
+                  spacing: 8,
+                  runSpacing: 6,
+                  children: [
+                    for (var i = 0; i < cameras.length; i++)
+                      FilterChip(
+                        selected: visible.contains(cameras[i]['name']),
+                        selectedColor: _coverageColors[i % _coverageColors.length].withOpacity(.18),
+                        checkmarkColor: _coverageColors[i % _coverageColors.length],
+                        label: Text(cameras[i]['name'].toString()),
+                        onSelected: (on) {
+                          setState(() {
+                            final selected = Set<String>.from(visible);
+                            final name = cameras[i]['name'].toString();
+                            if (on) {
+                              selected.add(name);
+                            } else {
+                              selected.remove(name);
+                            }
+                            _selectedCameras = selected;
+                          });
+                        },
+                      ),
+                  ],
+                ),
+                const SizedBox(height: 14),
+                Container(
+                  padding: const EdgeInsets.all(8),
+                  decoration: BoxDecoration(
+                    color: Colors.white,
+                    borderRadius: BorderRadius.circular(14),
+                    border: Border.all(color: _line),
+                  ),
+                  child: AspectRatio(
+                    aspectRatio: imageWidth / imageHeight,
+                    child: ClipRRect(
+                      borderRadius: BorderRadius.circular(8),
+                      child: Stack(fit: StackFit.expand, children: [
+                        Image.network(
+                          config['image_url'].toString(),
+                          fit: BoxFit.fill,
+                          errorBuilder: (context, error, stack) => const ColoredBox(
+                            color: Color(0xFFE9EEEC),
+                            child: Center(child: Text('Could not load floor plan image')),
+                          ),
+                        ),
+                        CustomPaint(
+                          painter: _CoveragePainter(
+                            cameras: cameras,
+                            visible: visible,
+                            widthM: widthM,
+                            heightM: heightM,
+                            normalYAxis: config['normal_y_axis'] == true,
+                          ),
+                        ),
+                      ]),
+                    ),
+                  ),
+                ),
+                const SizedBox(height: 14),
+                Row(children: [
+                  Container(width: 12, height: 12, decoration: const BoxDecoration(color: _teal, shape: BoxShape.circle)),
+                  const SizedBox(width: 7),
+                  const Expanded(child: Text('Camera position', style: TextStyle(color: _muted, fontSize: 11))),
+                  Container(width: 18, height: 12, decoration: BoxDecoration(color: _teal.withOpacity(.2), border: Border.all(color: _teal))),
+                  const SizedBox(width: 7),
+                  const Expanded(child: Text('Estimated view coverage', style: TextStyle(color: _muted, fontSize: 11))),
+                ]),
+                const SizedBox(height: 10),
+                const Text(
+                  'Coverage outlines come from the CITIC camera calibration files. Areas without a colored outline have no calibrated camera coverage in this map. Your home CCTV cameras need their own calibration before they can appear here.',
+                  style: TextStyle(color: _muted, fontSize: 11, height: 1.4),
+                ),
+              ],
+            );
+          },
+        ),
+      ),
+    );
+  }
+}
+
+const _coverageColors = [
+  Color(0xFF087E78),
+  Color(0xFF39799B),
+  Color(0xFFC77828),
+  Color(0xFF8A5CA8),
+  Color(0xFFB84E61),
+];
+
+class _CoveragePainter extends CustomPainter {
+  _CoveragePainter({
+    required this.cameras,
+    required this.visible,
+    required this.widthM,
+    required this.heightM,
+    required this.normalYAxis,
+  });
+
+  final List<Map<String, dynamic>> cameras;
+  final Set<String> visible;
+  final double widthM;
+  final double heightM;
+  final bool normalYAxis;
+
+  Offset _point(dynamic value, Size size) {
+    final x = (value[0] as num).toDouble();
+    final y = (value[1] as num).toDouble();
+    final mapY = normalYAxis ? y : heightM - y;
+    return Offset(x / widthM * size.width, mapY / heightM * size.height);
+  }
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    for (var i = 0; i < cameras.length; i++) {
+      final camera = cameras[i];
+      if (!visible.contains(camera['name'].toString())) continue;
+      final color = _coverageColors[i % _coverageColors.length];
+      final polygon = (camera['polygon'] as List).cast<dynamic>();
+      if (polygon.length < 3) continue;
+      final path = Path()..moveTo(_point(polygon.first, size).dx, _point(polygon.first, size).dy);
+      for (final point in polygon.skip(1)) {
+        final p = _point(point, size);
+        path.lineTo(p.dx, p.dy);
+      }
+      path.close();
+      canvas.drawPath(path, Paint()..color = color.withOpacity(.20));
+      canvas.drawPath(path, Paint()
+        ..color = color
+        ..style = PaintingStyle.stroke
+        ..strokeWidth = 2);
+
+      final position = _point(camera['position'], size);
+      canvas.drawCircle(position, 6, Paint()..color = color);
+      canvas.drawCircle(position, 6, Paint()
+        ..color = Colors.white
+        ..style = PaintingStyle.stroke
+        ..strokeWidth = 1.5);
+      final label = TextPainter(
+        text: TextSpan(text: camera['name'].toString(), style: TextStyle(
+          color: color,
+          fontSize: (size.width * .018).clamp(10.0, 15.0).toDouble(),
+          fontWeight: FontWeight.w700,
+          shadows: const [Shadow(color: Colors.white, blurRadius: 3)],
+        )),
+        textDirection: TextDirection.ltr,
+      )..layout(maxWidth: size.width * .24);
+      label.paint(canvas, position + Offset(7, -label.height / 2));
+    }
+  }
+
+  @override
+  bool shouldRepaint(covariant _CoveragePainter oldDelegate) =>
+      oldDelegate.visible != visible || oldDelegate.cameras != cameras;
+}
+
 // SETTINGS PAGE
 
 class SettingsPage extends StatefulWidget {
@@ -547,6 +1199,41 @@ class SettingsPage extends StatefulWidget {
 }
 
 class _SettingsPageState extends State<SettingsPage> {
+  static const _preferenceCategories = [
+    'Child safety alerts',
+    'Blind spot disappearance',
+    'Crowd',
+    'Camera health',
+    'Smart pendant',
+    'Restricted area',
+  ];
+
+  String _homeProfile = 'Home monitoring';
+  Map<String, bool> _alertPreferences = {
+    for (final category in _preferenceCategories) category: true,
+  };
+
+  @override
+  void initState() {
+    super.initState();
+    _loadPreferences();
+  }
+
+  Future<void> _loadPreferences() async {
+    final prefs = await SharedPreferences.getInstance();
+    if (!mounted) return;
+    setState(() {
+      _homeProfile = prefs.getString('vg_home_profile') ?? 'Home monitoring';
+      _alertPreferences = {
+        for (final category in _preferenceCategories)
+          category: prefs.getBool('vg_alert_${_preferenceKey(category)}') ?? true,
+      };
+    });
+  }
+
+  String _preferenceKey(String value) =>
+      value.toLowerCase().replaceAll(RegExp(r'[^a-z0-9]+'), '_');
+
   Future<void> _editServer() async {
     final ctrl = TextEditingController(text: Api.baseUrl);
     final saved = await showDialog<bool>(
@@ -580,11 +1267,119 @@ class _SettingsPageState extends State<SettingsPage> {
     }
   }
 
+  Future<void> _editHomeProfile() async {
+    final controller = TextEditingController(text: _homeProfile);
+    final saved = await showDialog<String>(
+      context: context,
+      builder: (dialogContext) => AlertDialog(
+        title: const Text('Home profile'),
+        content: TextField(
+          controller: controller,
+          autofocus: true,
+          maxLength: 60,
+          decoration: const InputDecoration(labelText: 'Profile name'),
+        ),
+        actions: [
+          TextButton(onPressed: () => Navigator.pop(dialogContext), child: const Text('Cancel')),
+          FilledButton(onPressed: () => Navigator.pop(dialogContext, controller.text.trim()), child: const Text('Save')),
+        ],
+      ),
+    );
+    controller.dispose();
+    if (saved == null || saved.isEmpty) return;
+    final prefs = await SharedPreferences.getInstance();
+    await prefs.setString('vg_home_profile', saved);
+    if (!mounted) return;
+    setState(() => _homeProfile = saved);
+  }
+
+  Future<void> _editAlertPreferences() async {
+    final draft = Map<String, bool>.from(_alertPreferences);
+    final saved = await showDialog<bool>(
+      context: context,
+      builder: (dialogContext) => StatefulBuilder(
+        builder: (context, setDialogState) => AlertDialog(
+          title: const Text('Alert preferences'),
+          content: SizedBox(
+            width: 420,
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                const Padding(
+                  padding: EdgeInsets.only(bottom: 12),
+                  child: Text(
+                    'Choose which alert categories to receive when push delivery is connected. Preferences are saved on this device; Firebase push is currently paused.',
+                    style: TextStyle(color: _muted, fontSize: 13),
+                  ),
+                ),
+                for (final category in _preferenceCategories)
+                  SwitchListTile.adaptive(
+                    contentPadding: EdgeInsets.zero,
+                    title: Text(category),
+                    value: draft[category] ?? true,
+                    activeColor: _teal,
+                    onChanged: (enabled) => setDialogState(() => draft[category] = enabled),
+                  ),
+              ],
+            ),
+          ),
+          actions: [
+            TextButton(onPressed: () => Navigator.pop(dialogContext, false), child: const Text('Cancel')),
+            FilledButton(onPressed: () => Navigator.pop(dialogContext, true), child: const Text('Save preferences')),
+          ],
+        ),
+      ),
+    );
+    if (saved != true) return;
+    final prefs = await SharedPreferences.getInstance();
+    for (final category in _preferenceCategories) {
+      await prefs.setBool('vg_alert_${_preferenceKey(category)}', draft[category] ?? true);
+    }
+    if (!mounted) return;
+    setState(() => _alertPreferences = draft);
+    ScaffoldMessenger.of(context).showSnackBar(
+      const SnackBar(content: Text('Alert preferences saved on this device.')),
+    );
+  }
+
+  Future<void> _showPrivacyInfo() async {
+    await showDialog<void>(
+      context: context,
+      builder: (dialogContext) => AlertDialog(
+        title: const Text('Privacy and security'),
+        content: const Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            _SettingsInfoLine(icon: Icons.memory_outlined, text: 'Video analysis runs on the VisionGuard PC backend.'),
+            SizedBox(height: 14),
+            _SettingsInfoLine(icon: Icons.storage_outlined, text: 'Event history and clips are stored locally. Backups follow the configured retention period.'),
+            SizedBox(height: 14),
+            _SettingsInfoLine(icon: Icons.cloud_outlined, text: 'Firebase sign-in is active. Cloud alerts and push delivery are paused for now.'),
+          ],
+        ),
+        actions: [TextButton(onPressed: () => Navigator.pop(dialogContext), child: const Text('Close'))],
+      ),
+    );
+  }
+
+  void _showAbout() {
+    showAboutDialog(
+      context: context,
+      applicationName: 'VisionGuard',
+      applicationVersion: 'Demo',
+      applicationIcon: const Icon(Icons.shield_outlined, color: _teal, size: 38),
+      children: const [
+        Text('Local-first CCTV monitoring with camera health, safety, crowd, and blind-spot alerts.'),
+      ],
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
     return _PageScaffold(
       title: 'Settings',
-      subtitle: 'Manage your VisionGuard setup.',
+      subtitle: 'Manage your cameras, alerts, and local system preferences.',
       trailing: const _ProfileButton(),
       child: Padding(
         padding: const EdgeInsets.only(top: 26),
@@ -596,25 +1391,29 @@ class _SettingsPageState extends State<SettingsPage> {
               detail: Api.baseUrl,
               onTap: _editServer,
             ),
-            const _SettingTile(
+            _SettingTile(
               icon: Icons.home_outlined,
               title: 'Home profile',
-              detail: 'Home monitoring',
+              detail: _homeProfile,
+              onTap: _editHomeProfile,
             ),
-            const _SettingTile(
+            _SettingTile(
               icon: Icons.notifications_active_outlined,
-              title: 'Notifications',
-              detail: 'Configure alert preferences',
+              title: 'Alert preferences',
+              detail: 'Choose categories for when push delivery is connected',
+              onTap: _editAlertPreferences,
             ),
-            const _SettingTile(
+            _SettingTile(
               icon: Icons.shield_outlined,
               title: 'Privacy and security',
-              detail: 'Camera and data settings',
+              detail: 'How VisionGuard processes and stores data',
+              onTap: _showPrivacyInfo,
             ),
-            const _SettingTile(
+            _SettingTile(
               icon: Icons.info_outline_rounded,
               title: 'About VisionGuard',
               detail: 'AI-powered CCTV surveillance',
+              onTap: _showAbout,
             ),
           ],
         ),
@@ -710,34 +1509,39 @@ class _BrandMark extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return Row(
-      mainAxisSize: MainAxisSize.min,
-      children: [
-        Container(
-          width: 34,
-          height: 34,
-          decoration: BoxDecoration(
-            color: _teal,
-            borderRadius: BorderRadius.circular(11),
-          ),
-          child: const Icon(
-            Icons.remove_red_eye_rounded,
-            color: Colors.white,
-            size: 20,
-          ),
-        ),
-        if (!compact) ...[
-          const SizedBox(width: 9),
-          const Text(
-            'VisionGuard',
-            style: TextStyle(
-              fontWeight: FontWeight.w700,
-              fontSize: 17,
-              color: _ink,
+    return LayoutBuilder(
+      builder: (context, constraints) {
+        final showName = !compact && constraints.maxWidth >= 135;
+        return Row(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            Container(
+              width: 34,
+              height: 34,
+              decoration: BoxDecoration(
+                color: _teal,
+                borderRadius: BorderRadius.circular(11),
+              ),
+              child: const Icon(
+                Icons.shield_outlined,
+                color: Colors.white,
+                size: 20,
+              ),
             ),
-          ),
-        ],
-      ],
+            if (showName) ...[
+              const SizedBox(width: 9),
+              const Text(
+                'VisionGuard',
+                style: TextStyle(
+                  fontWeight: FontWeight.w700,
+                  fontSize: 17,
+                  color: _ink,
+                ),
+              ),
+            ],
+          ],
+        );
+      },
     );
   }
 }
@@ -747,18 +1551,43 @@ class _ProfileButton extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return Container(
-      width: 42,
-      height: 42,
-      decoration: BoxDecoration(
-        color: Colors.white,
-        border: Border.all(color: _line),
-        shape: BoxShape.circle,
-      ),
-      child: const Icon(
-        Icons.person_outline_rounded,
-        color: _ink,
-        size: 21,
+    return PopupMenuButton<String>(
+      tooltip: 'Account options',
+      onSelected: (value) async {
+        if (value != 'sign_out') return;
+        final confirmed = await showDialog<bool>(
+          context: context,
+          builder: (dialogContext) => AlertDialog(
+            title: const Text('Sign out?'),
+            content: const Text('You will need to sign in again to open VisionGuard.'),
+            actions: [
+              TextButton(onPressed: () => Navigator.pop(dialogContext, false), child: const Text('Cancel')),
+              FilledButton(onPressed: () => Navigator.pop(dialogContext, true), child: const Text('Sign out')),
+            ],
+          ),
+        );
+        if (confirmed == true) await FirebaseAuth.instance.signOut();
+      },
+      itemBuilder: (context) => [
+        PopupMenuItem<String>(
+          enabled: false,
+          child: Text(FirebaseAuth.instance.currentUser?.email ?? 'VisionGuard admin'),
+        ),
+        const PopupMenuDivider(),
+        const PopupMenuItem<String>(
+          value: 'sign_out',
+          child: Row(children: [Icon(Icons.logout_rounded, size: 18), SizedBox(width: 10), Text('Sign out')]),
+        ),
+      ],
+      child: Container(
+        width: 42,
+        height: 42,
+        decoration: BoxDecoration(
+          color: Colors.white,
+          border: Border.all(color: _line),
+          shape: BoxShape.circle,
+        ),
+        child: const Icon(Icons.person_outline_rounded, color: _ink, size: 21),
       ),
     );
   }
@@ -766,15 +1595,74 @@ class _ProfileButton extends StatelessWidget {
 
 // SYSTEM STATUS
 
-class _SystemBanner extends StatelessWidget {
+class _SystemBanner extends StatefulWidget {
   const _SystemBanner();
 
   @override
+  State<_SystemBanner> createState() => _SystemBannerState();
+}
+
+class _SystemBannerState extends State<_SystemBanner> {
+  Timer? _timer;
+  bool _checking = true;
+  bool _serverAvailable = false;
+  int _online = 0;
+  int _known = 0;
+
+  @override
+  void initState() {
+    super.initState();
+    _refresh();
+    _timer = Timer.periodic(const Duration(seconds: 5), (_) => _refresh());
+  }
+
+  @override
+  void dispose() {
+    _timer?.cancel();
+    super.dispose();
+  }
+
+  Future<void> _refresh() async {
+    try {
+      final cameras = await Api.cameras();
+      if (!mounted) return;
+      setState(() {
+        _serverAvailable = true;
+        _known = cameras.length;
+        _online = cameras.where((camera) => camera['online'] == true).length;
+        _checking = false;
+      });
+    } catch (_) {
+      if (!mounted) return;
+      setState(() {
+        _serverAvailable = false;
+        _online = 0;
+        _known = 0;
+        _checking = false;
+      });
+    }
+  }
+
+  @override
   Widget build(BuildContext context) {
+    final statusColor = !_serverAvailable
+        ? const Color(0xFFB42318)
+        : (_online > 0 ? _teal : const Color(0xFFC77828));
+    final title = _checking
+        ? 'Checking VisionGuard…'
+        : (!_serverAvailable ? 'Backend unavailable' : 'VisionGuard backend connected');
+    final detail = _checking
+        ? 'Checking the local server and camera feeds'
+        : (!_serverAvailable
+            ? 'Start server.py and check the server address in Settings.'
+            : (_online > 0
+                ? '$_online of $_known camera feed${_known == 1 ? '' : 's'} live'
+                : 'Server is ready; no camera video is currently arriving.'));
+
     return Container(
       padding: const EdgeInsets.all(15),
       decoration: BoxDecoration(
-        color: const Color(0xFFE8F4F0),
+        color: statusColor.withAlpha(22),
         borderRadius: BorderRadius.circular(16),
       ),
       child: Row(
@@ -783,33 +1671,26 @@ class _SystemBanner extends StatelessWidget {
             width: 38,
             height: 38,
             decoration: BoxDecoration(
-              color: Colors.white.withOpacity(.8),
+              color: Colors.white.withAlpha(220),
               shape: BoxShape.circle,
             ),
-            child: const Icon(Icons.shield_outlined, color: _teal),
+            child: Icon(
+              _serverAvailable ? Icons.shield_outlined : Icons.cloud_off_outlined,
+              color: statusColor,
+            ),
           ),
           const SizedBox(width: 12),
-          const Expanded(
+          Expanded(
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                Text(
-                  'VisionGuard monitoring',
-                  style: TextStyle(
-                    fontWeight: FontWeight.w700,
-                    color: _ink,
-                    fontSize: 14,
-                  ),
-                ),
-                SizedBox(height: 3),
-                Text(
-                  'Event monitoring connected through the backend API',
-                  style: TextStyle(color: _muted, fontSize: 12),
-                ),
+                Text(title, style: const TextStyle(fontWeight: FontWeight.w700, color: _ink, fontSize: 14)),
+                const SizedBox(height: 3),
+                Text(detail, style: const TextStyle(color: _muted, fontSize: 12)),
               ],
             ),
           ),
-          const Icon(Icons.circle, size: 9, color: _teal),
+          Icon(Icons.circle, size: 9, color: _checking ? _muted : statusColor),
         ],
       ),
     );
@@ -1341,44 +2222,69 @@ class _SettingTile extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return GestureDetector(
-      onTap: onTap,
-      child: Container(
+    return Container(
       margin: const EdgeInsets.only(bottom: 10),
-      padding: const EdgeInsets.all(15),
       decoration: BoxDecoration(
         color: Colors.white,
-        borderRadius: BorderRadius.circular(15),
+        borderRadius: BorderRadius.circular(16),
         border: Border.all(color: _line),
+        boxShadow: const [
+          BoxShadow(color: Color(0x060A2A31), blurRadius: 14, offset: Offset(0, 5)),
+        ],
       ),
-      child: Row(
-        children: [
-          Icon(icon, color: _teal),
-          const SizedBox(width: 13),
-          Expanded(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
+      child: Material(
+        color: Colors.transparent,
+        borderRadius: BorderRadius.circular(16),
+        child: InkWell(
+          onTap: onTap,
+          borderRadius: BorderRadius.circular(16),
+          child: Padding(
+            padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 17),
+            child: Row(
               children: [
-                Text(
-                  title,
-                  style: const TextStyle(
-                    color: _ink,
-                    fontWeight: FontWeight.w600,
+                Container(
+                  width: 42,
+                  height: 42,
+                  decoration: BoxDecoration(color: const Color(0xFFEAF5F3), borderRadius: BorderRadius.circular(13)),
+                  child: Icon(icon, color: _teal, size: 21),
+                ),
+                const SizedBox(width: 14),
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(title, style: const TextStyle(color: _ink, fontWeight: FontWeight.w700, fontSize: 14)),
+                      const SizedBox(height: 4),
+                      Text(detail, style: const TextStyle(color: _muted, fontSize: 12, height: 1.35)),
+                    ],
                   ),
                 ),
-                const SizedBox(height: 4),
-                Text(
-                  detail,
-                  style: const TextStyle(color: _muted, fontSize: 12),
-                ),
+                const SizedBox(width: 8),
+                const Icon(Icons.chevron_right_rounded, color: _muted),
               ],
             ),
           ),
-          const Icon(Icons.chevron_right_rounded, color: _muted),
-        ],
+        ),
       ),
-    ));
+    );
   }
+}
+
+class _SettingsInfoLine extends StatelessWidget {
+  const _SettingsInfoLine({required this.icon, required this.text});
+
+  final IconData icon;
+  final String text;
+
+  @override
+  Widget build(BuildContext context) => Row(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Icon(icon, size: 19, color: _teal),
+          const SizedBox(width: 11),
+          Expanded(child: Text(text, style: const TextStyle(color: _ink, fontSize: 13, height: 1.4))),
+        ],
+      );
 }
 
 class _DemoNotice extends StatelessWidget {

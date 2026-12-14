@@ -1,0 +1,333 @@
+kind,t,tracker_id,stable_id,x1,y1,x2,y2,note
+event,0.04,1,1,,,,,"NEW ID 1 for tracker id 1: nobody was lost in the last 300s"
+event,0.04,2,2,,,,,"NEW ID 2 for tracker id 2: nobody was lost in the last 300s"
+event,0.04,3,3,,,,,"NEW ID 3 for tracker id 3: nobody was lost in the last 300s"
+event,0.04,5,4,,,,,"NEW ID 4 for tracker id 5: nobody was lost in the last 300s"
+event,0.04,6,5,,,,,"NEW ID 5 for tracker id 6: nobody was lost in the last 300s"
+event,0.04,7,6,,,,,"NEW ID 6 for tracker id 7: nobody was lost in the last 300s"
+person,0.04,1,1,847,975,971,1079,
+person,0.04,2,2,1090,106,1121,197,crowded
+person,0.04,3,3,855,396,907,501,
+person,0.04,5,4,1114,113,1146,205,crowded
+person,0.04,6,5,1839,68,1897,236,
+person,0.04,7,6,1397,75,1450,221,
+event,0.32,3,3,,,,,"tracker id 3 appearance no longer fits ID 3; checking as a new track"
+event,0.32,3,7,,,,,"NEW ID 7 for tracker id 3: ID 6: too far (640px > 348px after 0.3s); ID 3: appearance differs (0.30 < 0.60)"
+person,0.32,1,1,839,924,974,1077,
+person,0.32,2,2,1090,99,1121,192,crowded
+person,0.32,3,7,847,388,903,569,
+person,0.32,5,4,1116,105,1147,194,crowded
+person,0.32,6,5,1837,73,1894,228,
+event,0.64,1,1,,,,,"tracker id 1 appearance no longer fits ID 1; checking as a new track"
+event,0.64,1,8,,,,,"NEW ID 8 for tracker id 1: ID 3: too far (522px > 514px after 0.6s); ID 6: too far (975px > 514px after 0.6s); ID 1: appearance differs (0.28 < 0.60)"
+event,0.64,10,9,,,,,"NEW ID 9 for tracker id 10: ID 1: too far (527px > 376px after 0.3s); ID 6: too far (710px > 456px after 0.6s); ID 3: appearance differs (0.19 < 0.60)"
+person,0.64,1,8,832,863,965,1077,
+person,0.64,2,2,1094,90,1127,178,crowded
+person,0.64,3,7,846,381,903,577,crowded
+person,0.64,5,4,1118,93,1152,183,crowded
+person,0.64,6,5,1838,69,1895,214,
+person,0.64,10,9,766,390,831,580,crowded
+person,0.96,1,8,832,816,958,1075,
+person,0.96,2,2,1098,92,1129,178,crowded
+person,0.96,3,7,845,384,902,584,crowded
+person,0.96,5,4,1121,95,1154,183,crowded
+person,0.96,6,5,1835,72,1893,207,
+person,0.96,10,9,765,397,830,586,crowded
+person,1.28,1,8,838,758,958,1060,
+person,1.28,2,2,1102,95,1132,180,crowded
+person,1.28,3,7,844,388,901,588,crowded
+person,1.28,5,4,1125,95,1156,183,crowded
+person,1.28,6,5,1833,92,1886,205,
+person,1.28,10,9,763,402,829,589,crowded
+event,1.60,6,5,,,,,"tracker id 6 appearance no longer fits ID 5; checking as a new track"
+event,1.60,6,10,,,,,"NEW ID 10 for tracker id 6: ID 1: too far (1275px > 523px after 1.3s); ID 3: too far (1018px > 415px after 1.6s); ID 5: appearance differs (0.33 < 0.55); ID 6: appearance differs (0.14 < 0.55)"
+person,1.60,1,8,840,708,954,1029,
+person,1.60,2,2,1105,90,1137,180,crowded
+person,1.60,3,7,841,390,899,588,crowded
+person,1.60,5,4,1129,96,1160,182,crowded
+person,1.60,6,10,1828,92,1877,200,
+person,1.60,10,9,760,402,827,591,crowded
+person,1.92,1,8,841,663,949,982,crowded
+person,1.92,2,2,1108,90,1141,177,crowded
+person,1.92,3,7,840,393,897,589,crowded
+person,1.92,5,4,1134,95,1165,180,crowded
+person,1.92,6,10,1826,96,1879,196,
+person,1.92,10,9,758,403,826,593,crowded
+event,2.24,11,11,,,,,"NEW ID 11 for tracker id 11: ID 1: appearance differs (0.13 < 0.70); ID 3: appearance differs (0.27 < 0.55); ID 5: appearance differs (0.25 < 0.70); ID 6: appearance differs (0.13 < 0.55)"
+person,2.24,1,8,847,621,952,917,crowded
+person,2.24,2,2,1112,91,1145,176,crowded
+person,2.24,3,7,839,399,895,592,crowded
+person,2.24,5,4,1136,98,1168,183,crowded
+person,2.24,6,10,1821,102,1869,196,
+person,2.24,10,9,753,406,821,597,crowded
+person,2.24,11,11,741,4,770,76,
+person,2.56,1,8,851,591,951,884,crowded
+person,2.56,2,2,1115,92,1147,178,crowded
+person,2.56,3,7,836,403,892,596,crowded
+person,2.56,5,4,1137,98,1171,184,crowded
+person,2.56,6,10,1813,105,1855,195,
+person,2.56,10,9,750,408,816,600,
+person,2.88,1,8,854,555,951,834,crowded
+person,2.88,2,2,1117,91,1151,176,crowded
+person,2.88,3,7,836,406,892,596,crowded
+person,2.88,5,4,1143,97,1176,183,crowded
+person,2.88,6,10,1810,104,1847,191,
+person,2.88,10,9,746,413,812,602,
+person,3.20,1,8,863,527,954,795,crowded
+person,3.20,2,2,1120,89,1154,172,crowded
+person,3.20,3,7,834,408,892,600,crowded
+person,3.20,5,4,1149,96,1181,181,crowded
+person,3.20,6,10,1807,101,1843,188,
+person,3.20,10,9,735,422,806,606,
+person,3.52,1,8,867,502,956,761,crowded
+person,3.52,2,2,1124,87,1157,169,crowded
+person,3.52,3,7,819,423,886,609,crowded
+person,3.52,5,4,1152,95,1184,181,crowded
+person,3.52,6,10,1803,100,1839,186,
+person,3.52,10,9,718,431,793,608,
+person,3.84,1,8,867,476,954,715,crowded
+person,3.84,2,2,1127,86,1160,168,crowded
+person,3.84,3,7,812,436,877,624,crowded
+person,3.84,5,4,1156,95,1188,178,crowded
+person,3.84,6,10,1802,96,1835,181,
+person,3.84,10,9,705,442,778,625,
+person,4.16,1,8,868,458,951,695,crowded
+person,4.16,2,2,1128,82,1160,164,crowded
+person,4.16,3,7,802,451,865,653,crowded
+person,4.16,5,4,1160,91,1194,174,crowded
+person,4.16,6,10,1800,91,1834,174,
+person,4.16,10,9,688,456,773,641,
+person,4.48,1,8,869,433,950,660,crowded
+person,4.48,2,2,1130,80,1161,162,crowded
+person,4.48,3,7,793,464,856,669,crowded
+person,4.48,5,4,1164,89,1198,173,crowded
+person,4.48,6,10,1801,88,1832,171,
+person,4.48,10,9,676,475,758,668,
+person,4.80,1,8,868,419,945,639,
+person,4.80,2,2,1133,79,1165,159,crowded
+person,4.80,3,7,782,485,846,701,
+person,4.80,5,4,1168,87,1200,171,crowded
+person,4.80,6,10,1799,85,1830,167,
+person,4.80,10,9,661,491,743,683,
+event,5.12,21,12,,,,,"NEW ID 12 for tracker id 21: ID 1: appearance differs (0.32 < 0.55); ID 3: appearance differs (0.24 < 0.55); ID 5: appearance differs (0.38 < 0.55); ID 6: appearance differs (0.16 < 0.55); ID 11: appearance differs (0.24 < 0.55)"
+person,5.12,1,8,872,401,946,613,
+person,5.12,2,2,1136,79,1168,158,crowded
+person,5.12,3,7,768,500,833,720,
+person,5.12,5,4,1169,84,1204,167,crowded
+person,5.12,6,10,1793,79,1829,163,
+person,5.12,10,9,655,514,741,716,
+person,5.12,21,12,1259,81,1292,179,
+person,5.44,1,8,880,390,957,590,
+person,5.44,2,2,1138,75,1169,153,crowded
+person,5.44,3,7,756,525,824,755,crowded
+person,5.44,5,4,1173,82,1207,164,crowded
+person,5.44,6,10,1793,77,1827,162,
+person,5.44,10,9,648,536,735,750,crowded
+person,5.44,21,12,1236,81,1282,179,
+person,5.76,2,2,1140,75,1171,150,crowded
+person,5.76,3,7,748,544,817,783,
+person,5.76,5,4,1175,80,1212,160,crowded
+person,5.76,6,10,1791,64,1827,158,
+person,5.76,10,9,634,559,724,770,
+person,5.76,21,12,1225,80,1263,175,
+event,6.40,31,4,,,,,"tracker id 31 re-attached to ID 4 (gap 0.6s, moved 50px, appearance 0.75)"
+event,6.40,30,2,,,,,"tracker id 30 re-attached to ID 2 (gap 0.6s, moved 61px, appearance 0.69)"
+event,6.40,27,8,,,,,"tracker id 27 re-attached to ID 8 (gap 1.0s, moved 248px, appearance 0.63)"
+person,6.40,27,8,1130,356,1196,540,
+person,6.40,30,2,1191,40,1217,112,crowded
+person,6.40,31,4,1214,48,1237,116,crowded
+person,6.72,27,8,1129,356,1196,540,
+person,6.72,30,2,1195,42,1220,110,crowded
+person,6.72,31,4,1216,48,1240,117,crowded
+event,7.04,5,2,,,,,"tracker id 5 re-attached to ID 2 (gap 0.3s, moved 5px, appearance 0.67)"
+person,7.04,27,8,1129,357,1196,541,
+person,7.04,31,4,1218,46,1243,116,crowded
+person,7.04,5,2,1199,44,1225,114,crowded
+person,7.36,27,8,1128,357,1196,540,
+person,7.36,31,4,1223,45,1248,115,
+person,7.68,27,8,1128,363,1194,541,
+person,7.68,31,4,1229,43,1252,113,crowded
+person,7.68,5,2,1207,36,1232,106,crowded
+person,8.00,27,8,1128,359,1193,541,
+person,8.00,31,4,1232,40,1256,110,crowded
+person,8.00,5,2,1211,34,1236,105,crowded
+event,8.32,35,13,,,,,"NEW ID 13 for tracker id 35: ID 3: long-gap appearance match too weak (0.23 < 0.52); ID 6: long-gap appearance match too weak (0.30 < 0.52); ID 7: size changed too much; ID 10: too far (962px > 502px after 2.6s); long-gap appearance match is not distinctive enough; ID 1: appearance differs (0.30 < 0.55); ID 5: appearance differs (0.30 < 0.55); ID 9: appearance differs (0.26 < 0.55); ID 11: appearance differs (0.19 < 0.55); ID 12: appearance differs (0.44 < 0.55)"
+person,8.32,27,8,1128,358,1194,541,
+person,8.32,31,4,1235,40,1260,110,crowded
+person,8.32,5,2,1216,33,1241,102,crowded
+person,8.32,35,13,830,63,865,151,
+person,8.64,27,8,1128,357,1194,541,
+person,8.64,31,4,1241,38,1265,108,crowded
+person,8.64,5,2,1221,32,1246,101,crowded
+person,8.64,35,13,808,63,851,153,
+person,8.96,27,8,1128,356,1195,540,
+person,8.96,31,4,1245,38,1268,106,crowded
+person,8.96,5,2,1224,30,1249,99,crowded
+person,8.96,35,13,796,65,843,153,
+person,9.28,27,8,1128,356,1195,540,
+person,9.28,31,4,1247,38,1269,105,crowded
+person,9.28,5,2,1225,29,1250,99,crowded
+person,9.28,35,13,792,65,841,153,
+person,9.60,27,8,1128,356,1195,540,
+person,9.60,31,4,1247,38,1269,105,crowded
+person,9.60,5,2,1225,29,1250,99,crowded
+person,9.60,35,13,791,65,841,153,
+person,9.92,27,8,1128,356,1195,540,
+person,9.92,31,4,1247,38,1269,105,crowded
+person,9.92,5,2,1225,29,1250,99,crowded
+person,9.92,35,13,791,65,841,153,
+person,10.24,27,8,1128,356,1195,540,
+person,10.24,31,4,1247,38,1269,105,crowded
+person,10.24,5,2,1225,29,1250,99,crowded
+person,10.24,35,13,792,65,841,153,
+person,10.56,27,8,1128,356,1195,540,
+person,10.56,31,4,1247,38,1269,105,crowded
+person,10.56,5,2,1225,29,1249,99,crowded
+person,10.56,35,13,792,65,841,153,
+person,10.88,27,8,1128,356,1195,540,
+person,10.88,31,4,1247,38,1268,105,crowded
+person,10.88,5,2,1225,29,1249,99,crowded
+person,10.88,35,13,793,65,842,153,
+person,11.20,27,8,1128,356,1195,540,
+person,11.20,31,4,1247,38,1268,105,crowded
+person,11.20,5,2,1225,30,1249,99,crowded
+person,11.20,35,13,793,65,842,153,
+person,11.52,27,8,1128,356,1195,540,
+person,11.52,31,4,1246,38,1268,105,crowded
+person,11.52,5,2,1225,30,1249,100,crowded
+person,11.52,35,13,793,65,842,153,
+person,11.84,27,8,1128,356,1195,540,
+person,11.84,31,4,1246,38,1268,105,crowded
+person,11.84,5,2,1224,30,1249,100,crowded
+person,11.84,35,13,793,65,842,153,
+person,12.16,27,8,1128,356,1195,540,
+person,12.16,31,4,1246,38,1268,105,crowded
+person,12.16,5,2,1224,30,1249,100,crowded
+person,12.16,35,13,794,65,842,153,
+person,12.48,27,8,1128,356,1195,540,
+person,12.48,31,4,1246,38,1268,105,crowded
+person,12.48,5,2,1224,30,1249,100,crowded
+person,12.48,35,13,794,65,843,153,
+person,12.80,27,8,1128,356,1195,540,
+person,12.80,31,4,1246,38,1268,105,crowded
+person,12.80,5,2,1224,30,1249,100,crowded
+person,12.80,35,13,794,65,843,153,
+person,13.12,27,8,1128,356,1195,540,
+person,13.12,31,4,1246,38,1268,105,crowded
+person,13.12,5,2,1224,30,1249,100,crowded
+person,13.12,35,13,794,65,843,153,
+person,13.44,27,8,1128,356,1195,540,
+person,13.44,31,4,1246,38,1268,105,crowded
+person,13.44,5,2,1224,30,1249,100,crowded
+person,13.44,35,13,794,65,843,153,
+person,13.76,27,8,1128,356,1195,540,
+person,13.76,31,4,1246,38,1268,106,crowded
+person,13.76,5,2,1224,30,1249,100,crowded
+person,13.76,35,13,794,65,843,153,
+person,14.08,27,8,1123,358,1199,543,
+event,14.40,37,4,,,,,"tracker id 37 re-attached to ID 4 (gap 0.6s, moved 46px, appearance 0.58)"
+event,14.40,36,14,,,,,"NEW ID 14 for tracker id 36: ID 1: long-gap appearance match too weak (0.26 < 0.52); ID 2: too far (591px > 226px after 0.6s); ID 3: long-gap appearance match too weak (0.21 < 0.52); ID 4: too far (570px > 226px after 0.6s); ID 5: long-gap appearance match too weak (0.21 < 0.52); ID 6: long-gap appearance match too weak (0.02 < 0.52); ID 7: long-gap appearance match too weak (0.14 < 0.52); ID 9: long-gap appearance match too weak (0.24 < 0.52); ID 10: long-gap appearance match too weak (0.47 < 0.52); ID 11: long-gap appearance match too weak (0.12 < 0.52); ID 12: long-gap appearance match too weak (0.29 < 0.52); ID 13: too far (1002px > 226px after 0.6s); long-gap appearance match is not distinctive enough"
+person,14.40,27,8,1127,362,1196,544,
+person,14.40,36,14,1797,124,1840,216,
+person,14.40,37,4,1275,11,1310,76,
+person,14.72,27,8,1128,361,1202,543,
+person,14.72,36,14,1797,121,1841,214,
+person,14.72,37,4,1279,9,1313,76,
+person,15.04,27,8,1129,360,1198,543,
+person,15.04,36,14,1799,116,1842,208,
+person,15.04,37,4,1286,9,1319,75,
+person,15.36,27,8,1130,359,1197,543,
+person,15.36,36,14,1802,114,1844,202,
+person,15.36,37,4,1289,7,1323,72,
+person,15.68,27,8,1131,359,1197,543,
+person,15.68,36,14,1804,108,1847,197,
+person,15.68,37,4,1294,6,1326,71,
+person,16.00,27,8,1132,359,1197,543,
+person,16.00,36,14,1804,103,1847,191,
+person,16.00,37,4,1301,4,1330,73,
+person,16.32,27,8,1133,358,1198,543,
+person,16.32,36,14,1806,102,1847,187,
+person,16.32,37,4,1306,4,1335,72,
+person,16.64,27,8,1133,357,1198,541,
+person,16.64,36,14,1806,96,1849,181,
+person,16.64,37,4,1310,2,1338,68,
+event,17.28,42,7,,,,,"tracker id 42 re-attached to ID 7 (gap 11.5s, moved 195px, appearance 0.89)"
+event,17.28,43,9,,,,,"tracker id 43 re-attached to ID 9 (gap 11.5s, moved 202px, appearance 0.87)"
+event,17.28,46,10,,,,,"tracker id 46 re-attached to ID 10 (gap 11.5s, moved 55px, appearance 0.69)"
+event,17.28,44,2,,,,,"tracker id 44 re-attached to ID 2 (gap 3.5s, moved 132px, appearance 0.75)"
+event,17.28,47,4,,,,,"tracker id 47 re-attached to ID 4 (gap 0.6s, moved 203px, appearance 0.76)"
+event,17.28,41,8,,,,,"tracker id 41 re-attached to ID 8 (gap 0.6s, moved 458px, appearance 0.61)"
+person,17.28,41,8,841,668,951,970,
+person,17.28,42,7,841,395,898,584,crowded
+person,17.28,43,9,758,402,826,593,crowded
+person,17.28,44,2,1107,89,1140,176,crowded
+person,17.28,46,10,1826,90,1881,198,
+person,17.28,47,4,1133,95,1165,181,crowded
+person,17.60,41,8,847,631,954,908,crowded
+person,17.60,42,7,839,399,895,588,crowded
+person,17.60,43,9,754,405,822,596,crowded
+person,17.60,44,2,1110,92,1143,176,crowded
+person,17.60,46,10,1822,101,1878,199,
+person,17.60,47,4,1135,99,1167,185,crowded
+person,17.92,41,8,852,602,953,879,crowded
+person,17.92,42,7,836,403,892,593,crowded
+person,17.92,43,9,750,408,817,600,
+person,17.92,44,2,1114,94,1145,179,crowded
+person,17.92,47,4,1135,99,1170,185,crowded
+person,17.92,36,14,1810,102,1851,192,
+event,18.24,49,11,,,,,"tracker id 49 re-attached to ID 11 (gap 16.0s, moved 35px, appearance 0.58)"
+person,18.24,41,8,854,563,953,823,crowded
+person,18.24,42,7,836,408,893,594,crowded
+person,18.24,43,9,747,413,812,601,
+person,18.24,44,2,1117,92,1150,177,crowded
+person,18.24,47,4,1141,98,1175,184,crowded
+person,18.24,49,11,775,5,805,86,
+person,18.24,36,14,1810,102,1848,192,
+person,18.56,41,8,863,537,954,794,crowded
+person,18.56,42,7,835,409,893,597,crowded
+person,18.56,43,9,735,420,807,605,
+person,18.56,44,2,1120,89,1153,173,crowded
+person,18.56,47,4,1148,96,1180,182,crowded
+person,18.56,49,11,789,8,830,89,
+person,18.56,36,14,1808,100,1846,190,
+person,18.88,41,8,867,509,957,755,crowded
+person,18.88,42,7,820,423,891,603,crowded
+person,18.88,43,9,719,430,797,607,
+person,18.88,44,2,1123,88,1157,170,crowded
+person,18.88,47,4,1151,95,1183,181,crowded
+person,18.88,49,11,811,14,846,92,
+person,18.88,36,14,1805,99,1842,188,
+person,19.20,41,8,864,483,955,714,crowded
+person,19.20,42,7,813,438,879,622,crowded
+person,19.20,43,9,705,441,779,625,
+person,19.20,44,2,1127,86,1160,168,crowded
+person,19.20,47,4,1156,95,1188,179,crowded
+person,19.20,36,14,1804,96,1838,183,
+person,19.52,41,8,866,465,952,694,crowded
+person,19.52,42,7,803,450,867,649,crowded
+person,19.52,43,9,688,455,774,640,
+person,19.52,44,2,1128,84,1160,165,crowded
+person,19.52,47,4,1160,91,1194,175,crowded
+person,19.52,36,14,1803,92,1836,176,
+person,19.84,27,8,1114,354,1193,539,
+event,20.16,55,12,,,,,"tracker id 55 re-attached to ID 12 (gap 14.4s, moved 242px, appearance 0.56)"
+event,20.16,54,2,,,,,"tracker id 54 re-attached to ID 2 (gap 0.6s, moved 70px, appearance 0.66)"
+person,20.16,54,2,1184,43,1209,113,
+person,20.16,55,12,984,61,1023,150,
+person,20.16,27,8,1124,354,1195,538,
+event,20.48,58,4,,,,,"tracker id 58 re-attached to ID 4 (gap 1.0s, moved 63px, appearance 0.82)"
+person,20.48,54,2,1188,42,1213,116,crowded
+person,20.48,55,12,964,63,1007,152,
+person,20.48,27,8,1128,355,1196,539,
+person,20.48,58,4,1207,49,1232,123,crowded
+person,20.80,54,2,1191,40,1217,112,crowded
+person,20.80,55,12,953,65,986,152,
+person,20.80,27,8,1129,356,1196,540,
+person,20.80,58,4,1213,48,1236,115,crowded
+person,21.12,54,2,1194,41,1220,110,crowded
+person,21.12,55,12,925,59,968,154,
+person,21.12,27,8,1129,356,1196,540,
+person,21.12,58,4,1216,47,1239,114,crowded
+person,21.44,54,2,1199,39,1224,110,crowded
+person,21.44,27,8,1129,356,1196,541,
+person,21.44,58,4,1218,46,1243,114,crowded

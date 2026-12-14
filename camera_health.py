@@ -7,7 +7,7 @@ SOURCE = sys.argv[1] if len(sys.argv) > 1 else "videos/tamper_test.mp4"
 EVENT_FILE = "events.jsonl"
 
 DARK_LEVEL = 20          # mean brightness below this = black / lens dark
-COVERED_RATIO = 0.2      # sharpness below 20% of normal = lens covered
+COVERED_RATIO = 0.08     # sharpness below 8% of normal = lens covered
 BLUR_RATIO = 0.5         # sharpness below 50% of normal = blurred / defocused
 FROZEN_DIFF = 0.2        # frame-to-frame change below this = frozen picture
 HOLD_SECONDS = 2         # problem must last this long before an alert

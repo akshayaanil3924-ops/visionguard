@@ -20,12 +20,19 @@ class CameraProjector:
         self.image_width = None
         self.image_height = None
         self.image_to_floor = None
+        self.visibility_polygon = None
+        self.coverage_area_m2 = None
         node_path = DATA_ROOT / f"Node{camera_name}.json"
         if not node_path.is_file():
             return
 
         with node_path.open(encoding="utf-8") as f:
             node = json.load(f)
+        if node.get("visibility_polygon"):
+            self.visibility_polygon = np.asarray(node["visibility_polygon"], dtype=np.float64)
+            polygon = self.visibility_polygon
+            self.coverage_area_m2 = abs(float(np.dot(polygon[:, 0], np.roll(polygon[:, 1], 1)) -
+                                               np.dot(polygon[:, 1], np.roll(polygon[:, 0], 1))) / 2.0)
         dims = node.get("image", {})
         self.image_width = dims.get("width")
         self.image_height = dims.get("height")

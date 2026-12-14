@@ -42,6 +42,8 @@ videos/*
 
 # Runtime data
 snapshots/
+clips/
+backups/
 events.jsonl
 visionguard.db
 
